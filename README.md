@@ -10,6 +10,7 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
 ## What it does
 
 * The student chooses a female or male character and sets the hours they need.
+* One round button clocks in and out, and keeps counting with the app closed.
 * One tap logs a usual day. Other times, breaks, notes and supervision can be added.
 * The supervisor opens their area with a PIN, then approves days, adjusts the hours
   or leaves a note. Approved days are locked.
