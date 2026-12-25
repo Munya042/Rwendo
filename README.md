@@ -16,6 +16,9 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
   or leaves a note. Approved days are locked.
 * Only approved hours move the student toward graduation. Supervision is kept separate unless
   the student chooses to count it.
+* Progress graphs: hours by week or month, the climb to graduation with an expected
+  finish date, and the usual days.
+* A calendar of logged days, scroll wheels for times, and fold out sections.
 * Printable report, spreadsheet export, backup and restore.
 * Works offline and installs to a phone home screen.
 
