@@ -38,8 +38,8 @@ For the supervisor:
   leaves shifts that were signed off individually alone.
 - **Approved and pending totals** sit beside the usual totals on both the Today and
   Progress tabs, and the report sets approved hours against pending ones.
-- **A signed-off shift is locked** — it cannot be edited or deleted until the
-  supervisor removes the sign off.
+- **Signed off shifts and supervision sessions are locked.** They cannot be edited
+  or deleted until the supervisor removes the sign off.
 - **A supervisor PIN** guards all of it. The supervisor sets it the first time they
   use it; notes, sign off and removing a sign off each ask for it.
 
@@ -48,9 +48,11 @@ For the supervisor:
 The PIN itself is never stored. On first use Rwendo generates a random salt,
 hashes `salt + PIN` with SHA-256 (Web Crypto) and keeps only the salt and the
 hash. Checking a PIN means hashing what was typed and comparing. That hash
-travels with the record through backup and cloud sync, but cannot be turned back
-into the PIN — so **a forgotten PIN cannot be recovered**, only replaced by
-clearing the app's data. Five wrong attempts lock the pad for a minute.
+travels with the record through backup and cloud sync. **Rwendo cannot recover a
+forgotten PIN**, only replace it by clearing the app's data. A short PIN can be
+guessed by someone who has the hash, so a longer one that is not used anywhere
+else is safer. Five wrong attempts lock the pad for a minute, and reloading the
+page does not reset the count.
 Change the PIN in **Settings → Supervisor access** (the current PIN is required).
 
 The PIN stops casual tampering on a shared device. It is not encryption: anyone
@@ -66,7 +68,7 @@ therefore one `localStorage`. Rwendo is kept wholly apart from it:
 | | Placement Hours | Rwendo |
 |---|---|---|
 | Storage prefix | `ph.v5.*` | `rwendo.v1.*` |
-| Service worker cache | `placement-hours-v5-5` | `rwendo-v1-0-0` |
+| Service worker cache | `placement-hours-v5-5` | `rwendo-v1-0-1` |
 | Manifest id / scope | `/placement-hours/` | `/rwendo/` |
 | Firebase project | `placement-hours-tracker` | yours, see below |
 

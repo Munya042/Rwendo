@@ -1229,6 +1229,7 @@ button.cal-day:hover{transform:scale(1.04);border-color:var(--brand)}
       <h2><span id="supTitle">Add supervision session</span></h2>
     </div>
     <p class="sub">Supervision is usually assessed separately from placement hours.</p>
+    <div class="locked" id="supLocked" hidden></div>
     <div class="form-grid">
       <label class="field"><span>Date</span><div class="control"><input id="supDate" type="date"></div></label>
       <label class="field"><span>Start time (optional)</span><div class="control"><input id="supTime" type="time"></div></label>
@@ -1320,7 +1321,7 @@ button.cal-day:hover{transform:scale(1.04);border-color:var(--brand)}
       <a class="tile" href="about.html">About<small>What this app does</small></a>
       <a class="tile" href="privacy.html">Privacy policy<small>How your data is handled</small></a>
     </div>
-    <p class="note" style="margin-top:14px">Rwendo <span id="verLabel">v1.0</span></p>
+    <p class="note" style="margin-top:14px">Rwendo <span id="verLabel">v1.0.1</span></p>
 
     <div class="sheet-actions">
       <button id="closeSettings" class="btn primary" type="button">Done</button>
@@ -1528,7 +1529,7 @@ function firebaseConfigured(c) {
 }
 const CLOUD = firebaseConfigured(firebaseConfig);
 
-const APP_VERSION = "1.0";
+const APP_VERSION = "1.0.1";
 /* Rwendo's own prefix. Placement Hours uses "ph.v5" on this same
    origin; nothing here ever touches those keys. */
 const NS = "rwendo.v1";
@@ -1537,6 +1538,7 @@ const K_BUCKET = id => `${NS}.b.${id}`;
 const K_THEME = `${NS}.theme`;
 const K_ACCENT = `${NS}.accent`;
 const K_BACKUP_NUDGE = `${NS}.lastBackupNudge`;
+const K_PIN_LOCK = `${NS}.pinLock`;
 const ACCENTS = [
   { id: "teal",    label: "Teal",    sw: "#0d7a6f" },
   { id: "blue",    label: "Blue",    sw: "#1d68d1" },
@@ -1863,7 +1865,17 @@ function closeModal(id) {
   if (!modalStack.length) document.body.style.overflow = "";
   if (id === "askModal" && askResolve) { askResolve(false); askResolve = null; }
   if (id === "pinModal" && pinResolve) { const r = pinResolve; pinResolve = null; r(false); }
-  if (id === "supervisorModal") supCtx = null;
+  if (id === "supervisorModal") {
+    supCtx = null;
+    /* The editor underneath may have just been signed off, or unlocked. */
+    if (modalStack.includes("shiftModal")) applyShiftLock(state.records.find(r => r.id === editingShiftId) || null);
+    if (modalStack.includes("supModal")) {
+      const s = state.supervisions.find(x => x.id === editingSupId) || null;
+      applySupLock(s);
+      const tags = $("supSignState").querySelector(".row-tags");
+      if (tags && s) tags.innerHTML = signTagHtml(s.signOff);
+    }
+  }
 }
 $$(".modal, .celebrate").forEach(m => {
   m.addEventListener("mousedown", e => {
@@ -2004,7 +2016,7 @@ $("reminderFinish").addEventListener("click", finishTracking);
    ------------------------------------------------------------
    The supervisor's PIN is never stored. What is stored is a random
    salt and the SHA-256 of salt + PIN, which travels with the record
-   through backup and cloud sync but cannot be turned back into the
+   through backup and cloud sync. Rwendo cannot recover a forgotten
    PIN. Notes, sign off and removing a sign off each ask for it.
    ============================================================ */
 const PIN_MIN = 4, PIN_MAX = 12;
@@ -2034,7 +2046,14 @@ function rememberSupName(name) {
 
 /* ---- the PIN sheet ---- */
 let pinResolve = null, pinMode = "enter";
-let pinFails = 0, pinLockUntil = 0;
+/* Kept in storage so that reloading the page does not hand out fresh tries. */
+const pinLock = safeParse(lsGet(K_PIN_LOCK), null) || {};
+let pinFails = Number(pinLock.fails) || 0;
+let pinLockUntil = Math.min(Number(pinLock.until) || 0, Date.now() + PIN_LOCK_MS);
+function savePinLock() {
+  if (pinFails || pinLockUntil > Date.now()) lsSet(K_PIN_LOCK, JSON.stringify({ fails: pinFails, until: pinLockUntil }));
+  else lsDel(K_PIN_LOCK);
+}
 
 function pinError(msg) { $("pinError").textContent = msg || ""; }
 function pinFinish(value) {
@@ -2092,9 +2111,11 @@ async function pinSubmit() {
       const left = PIN_TRIES - pinFails;
       pinError(`That PIN is not right. ${left} ${left === 1 ? "try" : "tries"} left.`);
     }
+    savePinLock();
     return;
   }
   pinFails = 0;
+  savePinLock();
   pinFinish(true);
 }
 $("pinOk").addEventListener("click", () => { pinSubmit().catch(() => pinError("Something went wrong — try again.")); });
@@ -2240,24 +2261,38 @@ function supTarget(kind, id) {
   if (kind === "week") {
     const shifts = weekShifts(id);
     const ms = shifts.reduce((a, r) => a + netMs(r), 0);
+    const waiting = shifts.filter(r => !r.signOff);
+    const waitingHours = waiting.reduce((a, r) => a + netMs(r), 0) / 3600000;
+    const already = shifts.reduce((a, r) => a + approvedHoursOf(r), 0);
     return {
       kind, id, label: "Week",
       title: `Week of ${weekRange(id)}`,
       meta: `${shifts.length} ${shifts.length === 1 ? "shift" : "shifts"} · ${formatDur(ms)}`,
-      hours: ms / 3600000,
+      /* Shifts approved one by one keep their own figure. */
+      hours: already + waitingHours,
+      check: hours => {
+        if (!waiting.length && Math.abs(hours - already) > 0.01) {
+          return `Every shift in this week is already signed off, for ${hoursText(already)}. Change the hours on the shift itself.`;
+        }
+        if (hours < already - 0.01) return `${hoursText(already)} in this week is already signed off, so approve at least that.`;
+        return "";
+      },
       empty: shifts.length === 0,
       notes: () => weekBucket(id).notes,
       signOff: () => (weekOf(id) && weekOf(id).signOff) || null,
       touch: () => {},
       /* Signing off a week signs off the shifts inside it that are still
          waiting, and marks them as approved by the week so that lifting
-         the week's sign off lifts exactly those again. */
+         the week's sign off lifts exactly those again. If the supervisor
+         approves a different figure from the hours logged, the difference
+         is shared across those shifts in proportion to their length. */
       apply: so => {
         const w = weekBucket(id);
+        const share = so && waitingHours > 0 ? Math.max(0, so.hours - already) / waitingHours : 1;
         w.signOff = so;
         shifts.forEach(r => {
           if (so && !r.signOff) {
-            r.signOff = { ...so, hours: netMs(r) / 3600000, via: "week" };
+            r.signOff = { ...so, hours: netMs(r) / 3600000 * share, via: "week" };
             r.updatedAt = Date.now();
           } else if (!so && r.signOff && r.signOff.via === "week") {
             r.signOff = null;
@@ -2306,7 +2341,7 @@ function renderSupervisorSheet() {
       <div class="sup-state">${signTagHtml(so)}</div>
       <p class="note">Hours approved: <strong>${esc(hoursText(so.hours == null ? t.hours : so.hours))}</strong>${
         so.via === "week" && t.kind === "shift" ? " · approved as part of the week" : ""}</p>
-      ${t.kind === "shift" ? `<p class="note">While this is signed off the shift cannot be edited or deleted.</p>` : ""}
+      ${t.kind !== "week" ? `<p class="note">While this is signed off the ${t.kind} cannot be edited or deleted.</p>` : ""}
       <div class="sup-block-actions">
         <button class="btn danger" type="button" data-act="unsign">Remove sign off</button>
       </div>`;
@@ -2340,6 +2375,8 @@ async function addSignOff() {
   const hours = Number($("signHours").value);
   if (!by) { toast("Enter the supervisor's name.", { type: "bad" }); return; }
   if (!Number.isFinite(hours) || hours < 0) { toast("Enter the hours you are approving.", { type: "bad" }); return; }
+  const problem = t.check ? t.check(hours) : "";
+  if (problem) { toast(problem, { type: "bad", timeout: 7000 }); return; }
   if (!await requirePin(`Enter the supervisor PIN to sign off ${t.title}.`)) return;
   t.apply({ by, date, at: isoNow(), hours, via: t.kind === "week" ? "week" : "shift" });
   rememberSupName(by);
@@ -3418,9 +3455,9 @@ function renderSupervision() {
       ${block("Reflection and learning", s.reflection)}
       ${block("Actions agreed", s.actions)}
       ${notesHtml(s.supNotes)}
-      <div class="row-tags">${signTagHtml(s.signOff)}</div>
+      <div class="row-tags">${signTagHtml(s.signOff)}${s.signOff ? `<span class="tag lock">Locked for editing</span>` : ""}</div>
       <div class="row-actions">
-        <button class="linkbtn" type="button" data-act="edit">Edit</button>
+        <button class="linkbtn" type="button" data-act="edit">${s.signOff ? "View" : "Edit"}</button>
         <button class="linkbtn" type="button" data-act="sup">Supervisor</button>
       </div>`;
     el.style.setProperty("--d", `${Math.min(i, 8) * 35}ms`);
@@ -3578,9 +3615,30 @@ $("deleteShift").addEventListener("click", async () => {
 /* ------------------------------------------------------------
    Supervision editor
    ------------------------------------------------------------ */
+const SUP_FIELDS = ["supDate", "supTime", "supMins", "supName", "supType", "supFormat", "supTopics", "supReflection", "supActions"];
+function applySupLock(s) {
+  const so = s && s.signOff;
+  const box = $("supLocked");
+  box.hidden = !so;
+  if (so) {
+    box.innerHTML = `<svg style="width:20px;height:20px;flex:0 0 auto;stroke:var(--green);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><use href="#i-lock"></use></svg>
+      <div>
+        <b>Signed off by ${esc(so.by || "your supervisor")}</b>
+        <span>This session cannot be edited or deleted until the supervisor removes the sign off with their PIN.</span>
+      </div>`;
+  }
+  SUP_FIELDS.forEach(id => { $(id).disabled = !!so; });
+  $("saveSup").hidden = !!so;
+  $("deleteSup").hidden = !s || !!so;
+  $("cancelSup").textContent = so ? "Close" : "Cancel";
+}
+function signedOffSession(id) {
+  const s = id ? state.supervisions.find(x => x.id === id) : null;
+  return !!(s && s.signOff);
+}
 function openSupEditor(s = null) {
   editingSupId = s ? s.id : null;
-  $("supTitle").textContent = s ? "Edit supervision session" : "Add supervision session";
+  $("supTitle").textContent = s ? (s.signOff ? "Signed off session" : "Edit supervision session") : "Add supervision session";
   $("deleteSup").hidden = !s;
   $("supDate").value = s ? s.date : dayKey(new Date());
   $("supTime").value = s ? (s.time || "") : "";
@@ -3596,6 +3654,7 @@ function openSupEditor(s = null) {
     ? `<div class="row-tags" style="margin-top:0">${signTagHtml(s.signOff)}</div>
        <p class="note" style="margin-top:7px">Sign off and supervisor notes are added by your supervisor, with their PIN — tap Supervisor below.</p>`
     : `<p class="note" style="margin:0">Once this session is saved your supervisor can sign it off and add notes, with their PIN.</p>`;
+  applySupLock(s);
   openModal("supModal");
 }
 $("supFromSession").addEventListener("click", () => {
@@ -3604,6 +3663,10 @@ $("supFromSession").addEventListener("click", () => {
 [$("addSupBtn"), $("addSupBtn2")].forEach(b => b.addEventListener("click", () => openSupEditor()));
 $("cancelSup").addEventListener("click", () => closeModal("supModal"));
 $("saveSup").addEventListener("click", () => {
+  if (signedOffSession(editingSupId)) {
+    toast("This session is signed off. The supervisor has to remove the sign off first.", { type: "bad", timeout: 6000 });
+    return;
+  }
   const date = $("supDate").value;
   const minutes = Number($("supMins").value) || 0;
   if (!date) { toast("Enter the date of the session.", { type: "bad" }); return; }
@@ -3634,6 +3697,10 @@ $("saveSup").addEventListener("click", () => {
 $("deleteSup").addEventListener("click", async () => {
   if (!editingSupId) return;
   const id = editingSupId;
+  if (signedOffSession(editingSupId)) {
+    toast("This session is signed off. The supervisor has to remove the sign off first.", { type: "bad", timeout: 6000 });
+    return;
+  }
   if (!await confirmDanger("Delete this session?", "This supervision record will be removed from your log.")) return;
   state.supervisions = state.supervisions.filter(s => s.id !== id);
   closeModal("supModal");

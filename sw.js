@@ -1,7 +1,7 @@
 /* Rwendo service worker.
    App shell is cached for offline use. Network-first so a redeploy is
    picked up as soon as the student is online, with the cache as fallback. */
-const CACHE = "rwendo-v1-0-0";
+const CACHE = "rwendo-v1-0-1";
 const ASSETS = [
   "./", "./index.html", "./about.html", "./privacy.html",
   "./manifest.json", "./icon-192.png", "./icon-512.png"
