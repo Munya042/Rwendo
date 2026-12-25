@@ -1,9 +1,9 @@
 /* Keeps Rwendo working offline. Tries the network first so updates arrive,
    then falls back to the saved copy. Never touches other apps' caches. */
 const PREFIX = "rwendo-";
-const CACHE = PREFIX + "2.0.0";
+const CACHE = PREFIX + "2.0.1";
 const FILES = ["./", "./index.html", "./bricolage.woff2", "./manifest.json", "./icon-192.png", "./icon-512.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
     .then(k => Promise.all(k.filter(n => n !== CACHE && n.startsWith(PREFIX)).map(n => caches.delete(n))))
@@ -14,7 +14,7 @@ self.addEventListener("fetch", e => {
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const saved = await c.match(r, { ignoreSearch: true });
-    const fresh = fetch(r).then(x => { if (x.ok) c.put(r, x.clone()); return x; });
+    const fresh = fetch(r.url, { cache: "no-cache" }).then(x => { if (x.ok) c.put(r, x.clone()); return x; });
     if (!saved) return fresh;
     // On a slow connection, open from the saved copy after two seconds.
     fresh.catch(() => {});
