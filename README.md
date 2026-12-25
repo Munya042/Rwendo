@@ -1,9 +1,9 @@
 # Rwendo
 
-*Rwendo* is Shona for **journey**. It is a placement hours app for students. As a
-supervisor approves hours, the student's character grows from birth, through
-primary school, secondary school, high school and university, to graduation as a
-social worker.
+*Rwendo* is Shona for **journey**. It is a placement hours app for students. The
+road runs from birth, through school, to university, and those stages are already
+done. All the placement hours sit on the last stretch, from university to
+graduation, with milestones at each quarter.
 
 Live at **https://munya042.github.io/Rwendo/** (capital R).
 
@@ -13,7 +13,7 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
 * One tap logs a usual day. Other times, breaks, notes and supervision can be added.
 * The supervisor opens their area with a PIN, then approves days, adjusts the hours
   or leaves a note. Approved days are locked.
-* Only approved hours move the journey forward. Supervision is kept separate unless
+* Only approved hours move the student toward graduation. Supervision is kept separate unless
   the student chooses to count it.
 * Printable report, spreadsheet export, backup and restore.
 * Works offline and installs to a phone home screen.
