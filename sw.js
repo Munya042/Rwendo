@@ -1,45 +1,23 @@
-/* Rwendo service worker.
-   App shell is cached for offline use. Network-first so a redeploy is
-   picked up as soon as the student is online, with the cache as fallback. */
-const CACHE = "rwendo-v1-0-1";
-const ASSETS = [
-  "./", "./index.html", "./about.html", "./privacy.html",
-  "./manifest.json", "./icon-192.png", "./icon-512.png"
-];
-
-self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => {}));
-  self.skipWaiting();
-});
-
+/* Keeps Rwendo working offline. Tries the network first so updates arrive,
+   then falls back to the saved copy. Never touches other apps' caches. */
+const PREFIX = "rwendo-";
+const CACHE = PREFIX + "2.0.0";
+const FILES = ["./", "./index.html", "./bricolage.woff2", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys()
+    .then(k => Promise.all(k.filter(n => n !== CACHE && n.startsWith(PREFIX)).map(n => caches.delete(n))))
+    .then(() => self.clients.claim()));
 });
-
 self.addEventListener("fetch", e => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-
-  const url = new URL(req.url);
-  // Only ever cache our own files. Firebase and Google endpoints must not be
-  // served from a stale cache, and opaque cross-origin responses only bloat it.
-  if (url.origin !== self.location.origin) return;
-
-  e.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then(hit =>
-        hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined)
-      ))
-  );
+  const r = e.request;
+  if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const saved = await c.match(r, { ignoreSearch: true });
+    const fresh = fetch(r).then(x => { if (x.ok) c.put(r, x.clone()); return x; });
+    if (!saved) return fresh;
+    // On a slow connection, open from the saved copy after two seconds.
+    fresh.catch(() => {});
+    return Promise.race([fresh.catch(() => saved), new Promise(done => setTimeout(() => done(saved), 2000))]);
+  }));
 });
