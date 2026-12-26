@@ -1,13 +1,19 @@
 /* Keeps Rwendo working offline. Tries the network first so updates arrive,
    then falls back to the saved copy. Never touches other apps' caches. */
 const PREFIX = "rwendo-";
-const CACHE = PREFIX + "3.4.0";
+const CACHE = PREFIX + "3.4.1";
 const FILES = ["./", "./index.html", "./bricolage.woff2", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys()
-    .then(k => Promise.all(k.filter(n => n !== CACHE && n.startsWith(PREFIX)).map(n => caches.delete(n))))
-    .then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter(n => n !== CACHE && n.startsWith(PREFIX));
+    await Promise.all(old.map(n => caches.delete(n)));
+    await self.clients.claim();
+    if (!old.length) return;
+    // Refresh screens left open on an older version, but only where nothing is being typed.
+    for (const c of await self.clients.matchAll({ type: "window" }))
+      if (/^#(home|menu|journey|milestones|progress|days)?$/.test(new URL(c.url).hash || "#")) c.navigate(c.url).catch(() => {});
+  })());
 });
 self.addEventListener("fetch", e => {
   const r = e.request;
