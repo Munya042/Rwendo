@@ -9,7 +9,8 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
 
 ## What it does
 
-* The student chooses a female or male character and sets the hours they need.
+* The student chooses a female or male character and says how long the placement is, in months,
+  weeks or hours. Months and weeks are counted as placement days, one for each date worked.
 * An animated story, about 50 seconds long, walks the character from home through school,
   a goodbye at the bus and on to university. It plays after setup and from My story.
   It ends at a gate that welcomes the student to their own university, chosen from the 20
