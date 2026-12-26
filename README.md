@@ -14,6 +14,11 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
 * One tap logs a usual day. Other times, breaks, notes and supervision can be added.
 * The supervisor opens their area with a PIN, then approves days, adjusts the hours
   or leaves a note. Approved days are locked.
+* Or the student sends the waiting days in a WhatsApp link. The supervisor approves on
+  their own phone, with no account, and sends a link back.
+* Ten languages: English, Shona, Ndebele, Chewa, Tonga, Shangani, Sotho, Tswana, Venda
+  and Xhosa. The translations are drafts that speakers have not checked yet. Kalanga,
+  Nambya, Ndau, Chibarwe, Tshwao and Zimbabwe Sign Language still need a speaker.
 * Only approved hours move the student toward graduation. Supervision is kept separate unless
   the student chooses to count it.
 * Progress graphs: hours by week or month, the climb to graduation with an expected
@@ -30,8 +35,14 @@ server or tracking. Clearing browser data deletes the hours, so backups matter.
 
 The PIN is stored only as a salted PBKDF2 hash. It stops casual or mistaken
 approval. It is not proof, because anyone with technical skill and the phone could
-change the stored data. Resetting a forgotten PIN sends every approved day back to
-waiting.
+change the stored data. Resetting a forgotten PIN sends every day approved
+with it back to waiting.
+
+Approval links carry the days inside the link, after the `#`, which browsers do not send
+to the website. Anyone who has the link can read it. Notes are left out unless the student
+adds them. Each supervisor's phone signs its replies with its own key, so a changed reply is
+refused, and the short approval code on the report comes from that key. The app cannot tell
+who is holding the phone, so a lecturer should check the code with the supervisor.
 
 ## Files
 
