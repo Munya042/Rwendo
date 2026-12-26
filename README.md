@@ -11,7 +11,8 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
 
 * The student chooses a female or male character and says how long the placement is, in months,
   weeks or hours. Months and weeks are counted as placement days, one for each date worked.
-* One home page holds the day: placement days approved, the milestones, clocking in and this week.
+* One home page holds the day: placement days approved, a road to graduation that the student walks
+  along as days are logged, clocking in, this week, and a note of what they did today.
 * One round button clocks in and out, and keeps counting with the app closed.
 * One tap logs a usual day. Other times, breaks, notes and supervision can be added.
 * The supervisor opens their area with a PIN, then approves days, adjusts the hours
