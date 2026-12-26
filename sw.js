@@ -1,7 +1,7 @@
 /* Keeps Rwendo working offline. Tries the network first so updates arrive,
    then falls back to the saved copy. Never touches other apps' caches. */
 const PREFIX = "rwendo-";
-const CACHE = PREFIX + "3.2.0";
+const CACHE = PREFIX + "3.3.0";
 const FILES = ["./", "./index.html", "./bricolage.woff2", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
