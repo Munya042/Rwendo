@@ -59,8 +59,9 @@ On a shared computer, such as at a library, **Finish and clear** saves the hours
 wipes everything from that browser. Students can also send themselves a link that holds their
 whole record. Anyone with that link can open it. A record too long for a link becomes a file.
 
-The Google buttons stay hidden until `GOOGLE_ID` in `index.html` holds an OAuth client ID.
-A client ID is public by design. Never put a client secret in this repository.
+While it is being tried out, the Google buttons show only at `?google=try`. Set `PREVIEW` to
+`false` in `index.html` to show them to everyone. The OAuth client ID in the page is public by
+design. Never put a client secret in this repository. The privacy policy is `privacy.html`.
 
 ## Files
 
