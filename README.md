@@ -55,6 +55,10 @@ stay on the phone and only a backup file can bring them back. With it, a copy go
 phone to a private app folder in the student's own Google Drive (`drive.appdata`), so there is
 no Rwendo server or database. Two copies that differ are never replaced without asking.
 
+On a shared computer, such as at a library, **Finish and clear** saves the hours first and then
+wipes everything from that browser. Students can also send themselves a link that holds their
+whole record. Anyone with that link can open it. A record too long for a link becomes a file.
+
 The Google buttons stay hidden until `GOOGLE_ID` in `index.html` holds an OAuth client ID.
 A client ID is public by design. Never put a client secret in this repository.
 
