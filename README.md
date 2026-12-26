@@ -11,10 +11,7 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
 
 * The student chooses a female or male character and says how long the placement is, in months,
   weeks or hours. Months and weeks are counted as placement days, one for each date worked.
-* An animated story, about 50 seconds long, walks the character from home through school,
-  a goodbye at the bus and on to university. It plays by itself at the end of sign in, once, and can be watched again from My journey.
-  It ends at a gate that welcomes the student to their own university, chosen from the 20
-  in the Zimbabwe Council for Higher Education booklet, or typed in.
+* One home page holds the day: placement days approved, the milestones, clocking in and this week.
 * One round button clocks in and out, and keeps counting with the app closed.
 * One tap logs a usual day. Other times, breaks, notes and supervision can be added.
 * The supervisor opens their area with a PIN, then approves days, adjusts the hours

@@ -1,7 +1,7 @@
 /* Keeps Rwendo working offline. Tries the network first so updates arrive,
    then falls back to the saved copy. Never touches other apps' caches. */
 const PREFIX = "rwendo-";
-const CACHE = PREFIX + "3.9.3";
+const CACHE = PREFIX + "4.0.0";
 const FILES = ["./", "./index.html", "./bricolage.woff2", "./privacy.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 // Nice to have offline. A missing picture must never stop an update.
 const EXTRAS = ["./icon-maskable.png", "./icon-apple.png", "./logo.svg"];
