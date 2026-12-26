@@ -48,6 +48,16 @@ adds them. Each supervisor's phone signs its replies with its own key, so a chan
 refused, and the short approval code on the report comes from that key. The app cannot tell
 who is holding the phone, so a lecturer should check the code with the supervisor.
 
+## Signing in
+
+Optional. After setup, a screen says what happens with and without it. Without it, the hours
+stay on the phone and only a backup file can bring them back. With it, a copy goes from the
+phone to a private app folder in the student's own Google Drive (`drive.appdata`), so there is
+no Rwendo server or database. Two copies that differ are never replaced without asking.
+
+The Google buttons stay hidden until `GOOGLE_ID` in `index.html` holds an OAuth client ID.
+A client ID is public by design. Never put a client secret in this repository.
+
 ## Files
 
 `index.html` is the whole app: plain HTML, CSS and JavaScript with no build step.
