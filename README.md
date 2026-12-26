@@ -18,6 +18,7 @@ Live at **https://munya042.github.io/Rwendo/** (capital R).
   the student chooses to count it.
 * Progress graphs: hours by week or month, the climb to graduation with an expected
   finish date, and the usual days.
+* Nine milestones to earn, from the first day to graduation.
 * A calendar of logged days, scroll wheels for times, and fold out sections.
 * Printable report, spreadsheet export, backup and restore.
 * Works offline and installs to a phone home screen.
